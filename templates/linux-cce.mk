@@ -95,6 +95,10 @@ CPPDEFS += -DHAVE_SCHED_GETAFFINITY -DHAVE_GETTID
 
 # Macro for Fortran preprocessor
 FPPFLAGS := $(INCLUDES)
+ifndef PE_ENV
+# Outside the Cray PE, the compiler wrappers do not add the HDF5 include paths
+FPPFLAGS += $(shell pkg-config --cflags hdf5_fortran)
+endif
 # Fortran Compiler flags for the NetCDF library
 FPPFLAGS += $(shell nf-config --fflags)
 
@@ -143,9 +147,9 @@ LDFLAGS_COVERAGE :=
 # List of -L library directories to be added to the compile and linking commands
 LIBS := $(shell pkg-config --libs yaml-0.1)
 ifndef PE_ENV
-# Outside the Cray PE, the compiler wrappers do not add the netCDF libraries
-LIBS += $(shell nc-config --libs)
-LIBS += $(shell nf-config --flibs | sed -e "s/-lnetcdf //g")
+# Outside the Cray PE, the compiler wrappers do not add the netCDF or HDF libraries
+LIBS += $(shell pkg-config --libs hdf5_fortran)
+LIBS += $(shell nc-config --libs) $(shell nf-config --flibs)
 LDFLAGS += -Wl,-rpath,$(shell nc-config --libdir):$(shell nf-config --prefix)/lib
 endif
 
