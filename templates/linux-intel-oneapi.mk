@@ -105,10 +105,8 @@ CPPDEFS += -DHAVE_SCHED_GETAFFINITY -DHAVE_GETTID
 
 # Macro for Fortran preprocessor
 FPPFLAGS := -fpp -Wp,-w $(INCLUDES)
-ifndef PE_ENV
-# Outside the Cray PE, the compiler wrappers do not add the HDF5 include paths
+# Fortran Compiler flags for the HDF5 library
 FPPFLAGS += $(shell pkg-config --cflags hdf5_fortran)
-endif
 # Fortran Compiler flags for the NetCDF library
 FPPFLAGS += $(shell nf-config --fflags)
 
@@ -169,13 +167,12 @@ LDFLAGS_VERBOSE := -Wl,-V,--verbose,-cref,-M
 LDFLAGS_COVERAGE = -prof-gen=srcpos
 
 # List of -L library directories to be added to the compile and linking commands
-LIBS := $(shell pkg-config --libs yaml-0.1)
-ifndef PE_ENV
-# Outside the Cray PE, the compiler wrappers do not add the netCDF or HDF libraries
+# Only link libraries that are actually used (as the Cray PE compiler wrappers do)
+LIBS := -Wl,--as-needed
+LIBS += $(shell pkg-config --libs yaml-0.1)
 LIBS += $(shell pkg-config --libs hdf5_fortran)
 LIBS += $(shell nc-config --libs) $(shell nf-config --flibs)
 LDFLAGS += -Wl,-rpath,$(shell nc-config --libdir):$(shell nf-config --prefix)/lib
-endif
 # Always use sequential MKL for LAPACK. Inside the Cray PE this also keeps ftn
 # from linking cray-libsci, whose OpenMP build (libsci_mp) crashes when LAPACK
 # is called from within OpenMP parallel regions (e.g. LM4 land_model).
